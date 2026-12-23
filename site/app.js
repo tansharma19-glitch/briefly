@@ -70,6 +70,10 @@ function chips(box, type, values, on) {
 let before;
 function openSettings() {
   if (!news) return;
+  const first = !round;
+  $('st').textContent = first ? 'What do you want to read?' : 'Your news';
+  $('done').textContent = first ? 'Start' : 'Done';
+  $('intro').hidden = !first;
   chips('topics', 'checkbox', news.topics, v => prefs.topics.includes(v));
   chips('sources', 'checkbox', news.sources, v => prefs.sources.includes(v));
   chips('counts', 'radio', [5, 6, 7, 8], v => prefs.count === v);
@@ -85,7 +89,7 @@ $('settings').addEventListener('close', () => {
   prefs = { topics: on('topics'), sources: on('sources'), count: +on('counts')[0] || 7, follow: terms('follow'), mute: terms('mute'),
     knownTopics: news.topics, knownSources: news.sources };
   save('prefs', prefs);
-  if (JSON.stringify(prefs) !== before) {
+  if (!round || JSON.stringify(prefs) !== before) {
     // Stories not reached yet stay available for the new round.
     newRound();
   }
@@ -118,6 +122,7 @@ async function start() {
     topics: merge(p?.topics, p?.knownTopics, news.topics), sources: merge(p?.sources, p?.knownSources, news.sources),
     knownTopics: news.topics, knownSources: news.sources };
   round = load('round', null);
+  if (!p) { round = null; if (!$('settings').open) openSettings(); return; }
   if (!round?.items?.length || Date.now() - round.at > STALE) newRound(); else draw();
 }
 // Reopening the app from the Home Screen does not reload it, so check for a stale round.

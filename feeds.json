@@ -12,12 +12,5 @@
   {"source":"BBC","topic":"Science","url":"https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"},
   {"source":"BBC","topic":"Culture","url":"https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"},
   {"source":"BBC","topic":"Sport","url":"https://feeds.bbci.co.uk/sport/rss.xml"},
-  {"source":"The Guardian","topic":"World","url":"https://www.theguardian.com/world/rss"},
-  {"source":"The Guardian","topic":"India","url":"https://www.theguardian.com/world/india/rss"},
-  {"source":"The Guardian","topic":"Business","url":"https://www.theguardian.com/business/rss"},
-  {"source":"The Guardian","topic":"Technology","url":"https://www.theguardian.com/technology/rss"},
-  {"source":"The Guardian","topic":"Science","url":"https://www.theguardian.com/science/rss"},
-  {"source":"The Guardian","topic":"Culture","url":"https://www.theguardian.com/culture/rss"},
-  {"source":"The Guardian","topic":"Sport","url":"https://www.theguardian.com/sport/rss"},
   {"source":"TechCrunch","topic":"Technology","url":"https://techcrunch.com/feed/"}
 ]
