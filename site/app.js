@@ -1,7 +1,7 @@
 import { pick } from './rank.js';
 
 const $ = id => document.getElementById(id);
-const COLOURS = { India: '#c2410c', World: '#1d4ed8', Business: '#0f766e', Technology: '#a21caf', Science: '#0369a1', Culture: '#be185d', Sport: '#15803d' };
+const COLOURS = { India: '#c2410c', World: '#1d4ed8', Business: '#0f766e', Technology: '#a21caf', AI: '#6d28d9', Science: '#0369a1', Culture: '#be185d', Sport: '#15803d' };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('briefly.' + k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem('briefly.' + k, JSON.stringify(v)); } catch { /* storage is off: the app still works for this visit */ } };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };

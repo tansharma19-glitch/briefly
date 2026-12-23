@@ -4,6 +4,20 @@ const words = s => new Set(s.toLowerCase().replace(/[’']s\b/g, '').match(/[\p{
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export const mentions = (a, terms) => terms.some(t => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(t)}($|[^\\p{L}\\p{N}])`, 'iu').test(`${a.title} ${a.summary}`));
 
+// How well a story fits a typed topic, 0 to 1. Longer topics need most of their words, in any order: "enterprise agentic AI" fits a story on AI agents.
+export function fit(a, terms) {
+  const s = `${a.title} ${a.summary}`;
+  return Math.max(0, ...terms.map(t => {
+    const ws = [...words(t), ...(t.match(/\b[\p{L}\p{N}]{2}\b/gu)?.filter(w => w === w.toUpperCase()) ?? [])];
+    if (!ws.length) return mentions(a, [t]) ? 1 : 0;
+    const n = ws.filter(w => {
+      const stem = w.length > 4 ? w.replace(/s$/, '').replace(/tic$/, 't') : w;
+      return new RegExp(`(^|[^\\p{L}\\p{N}])${esc(stem)}(s|es|ic|ing)?($|[^\\p{L}\\p{N}])`, 'iu').test(s);
+    }).length;
+    return n >= Math.ceil(ws.length * 0.6) ? n / ws.length : 0;
+  }));
+}
+
 function same(a, b) {
   if (a.lead.id === b.id) return true;
   let n = 0;
@@ -15,10 +29,10 @@ export function pick(items, prefs, seen = new Set(), now = Date.now()) {
   const groups = [];
   for (const a of items) {
     if (!prefs.sources.includes(a.source) || mentions(a, prefs.mute)) continue;
-    const followed = mentions(a, prefs.follow);
+    const followed = fit(a, prefs.follow);
     if (!prefs.topics.includes(a.topic) && !followed) continue;
     const b = { ...a, w: words(a.title), followed };
-    b.score = 2 * Math.exp(-(now - a.date) / 432e5) + Math.max(0, 1 - a.pos / 15) + (followed ? 3 : 0) + (a.image ? 0.5 : 0);
+    b.score = 2 * Math.exp(-(now - a.date) / 432e5) + Math.max(0, 1 - a.pos / 15) + (followed ? 3 + 2 * followed : 0) + (a.image ? 0.5 : 0);
     const g = groups.find(g => same(g, b));
     if (!g) groups.push({ lead: b, w: b.w, all: [b] });
     else { g.all.push(b); if (b.score > g.lead.score) g.lead = b; }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseFeed, shorten, ogImage } from '../scripts/parse.mjs';
-import { pick, mentions } from '../site/rank.js';
+import { pick, mentions, fit } from '../site/rank.js';
 const now = Date.now(), d = new Date(now - 36e5).toUTCString();
 const item = (id, title, o = {}) => ({ id, title, summary: '', url: 'https://x.test/' + id, image: 'i', source: 'A', topic: 'World', pos: 5, date: now - 36e5, ...o });
 const prefs = { topics: ['World', 'Sport'], sources: ['A', 'B'], follow: [], mute: [], count: 5 };
@@ -28,4 +28,12 @@ test('honours topics, sources, follow, mute, seen and count', () => {
   assert.deepEqual(pick(all, { ...prefs, follow: ['chess'], mute: ['gossip'] }, new Set(['5']), now).map(a => a.id), ['3', '1']);
   assert.equal(pick(all, { ...prefs, count: 1 }, new Set(), now).length, 1);
   assert.equal(mentions(item('9', 'The chair said'), ['AI']), false);
+});
+test('typed topics match related wording but not single loose words', () => {
+  const f = t => fit(item('1', t), ['enterprise agentic AI']);
+  assert.equal(f('Enterprise AI agents arrive'), 1);
+  assert.ok(f('Cognition brings its AI coding agent to iPhone') > 0.6);
+  assert.equal(f('AI pop star tops the chart'), 0);
+  assert.equal(f('Estate agent said prices fell'), 0);
+  assert.equal(fit(item('2', 'The chair said'), ['AI']), 0);
 });

@@ -12,5 +12,6 @@
   {"source":"BBC","topic":"Science","url":"https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"},
   {"source":"BBC","topic":"Culture","url":"https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"},
   {"source":"BBC","topic":"Sport","url":"https://feeds.bbci.co.uk/sport/rss.xml"},
-  {"source":"TechCrunch","topic":"Technology","url":"https://techcrunch.com/feed/"}
+  {"source":"TechCrunch","topic":"Technology","url":"https://techcrunch.com/feed/"},
+  {"source":"TechCrunch","topic":"AI","url":"https://techcrunch.com/category/artificial-intelligence/feed/"}
 ]
