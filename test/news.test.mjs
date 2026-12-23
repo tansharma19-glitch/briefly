@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseFeed, shorten, ogImage } from '../scripts/parse.mjs';
-import { pick, mentions, fit } from '../site/rank.js';
+import { pick, mentions, fit, related } from '../site/rank.js';import { streaks, monthCells, dayKey } from '../site/days.js';
 const now = Date.now(), d = new Date(now - 36e5).toUTCString();
 const item = (id, title, o = {}) => ({ id, title, summary: '', url: 'https://x.test/' + id, image: 'i', source: 'A', topic: 'World', pos: 5, date: now - 36e5, ...o });
 const prefs = { topics: ['World', 'Sport'], sources: ['A', 'B'], follow: [], mute: [], count: 5 };
@@ -36,4 +36,22 @@ test('typed topics match related wording but not single loose words', () => {
   assert.equal(f('AI pop star tops the chart'), 0);
   assert.equal(f('Estate agent said prices fell'), 0);
   assert.equal(fit(item('2', 'The chair said'), ['AI']), 0);
+});
+test('More and Less taps move similar stories up and down', () => {
+  const all = [item('1', 'Rover lands near Mars crater'), item('2', 'Council approves budget plan', { pos: 3 }), item('3', 'Striker signs record transfer deal', { topic: 'Sport' })];
+  const order = votes => pick(all, { ...prefs, votes }, new Set(), now).map(a => a.id);
+  assert.equal(order([])[0], '2');
+  assert.equal(order([{ id: 'x', v: 1, title: 'Mars rover finds water', topic: 'Science', source: 'B' }])[0], '1');
+  assert.equal(order([1, 2, 3].map(id => ({ id, v: -1, title: 'Budget row ' + id, topic: 'World', source: 'B' })))[0], '3');
+});
+test('finds related coverage', () => {
+const all = [item('1', 'Earthquake strikes Japan coast on Christmas Eve', { summary: 'A tsunami warning was issued.' }), item('2', 'Japan earthquake toll rises', { summary: 'The tsunami warning has ended.' }), item('3', 'Christmas Eve supermoon')];
+  assert.deepEqual(related(all[0], all).map(a => a.id), ['2']);
+});
+test('streaks survive until midnight and cross months', () => {
+  const log = { '2026-11-29': { done: true }, '2026-11-30': { done: true }, '2026-12-01': { done: true }, '2026-12-02': { done: false } };
+  assert.deepEqual(streaks(log, new Date(2026, 11, 2)), { current: 3, best: 3, total: 3 });
+  assert.equal(streaks(log, new Date(2026, 11, 3)).current, 0);
+  const c = monthCells(new Date(2026, 11, 1));
+  assert.equal(c.indexOf(c.find(Boolean)), 1); assert.equal(dayKey(c.at(-1)), '2026-12-31');
 });

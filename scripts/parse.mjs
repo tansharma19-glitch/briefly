@@ -42,9 +42,10 @@ export function parseFeed(xml, { source, topic }, now = Date.now()) {
     const link = typeof it.link === 'string' ? it.link : (list(it.link).find(l => !l['@rel'] || l['@rel'] === 'alternate')?.['@href'] ?? raw(it.link));
     const url = safeUrl(link);
     const date = Date.parse(raw(it.pubDate ?? it.published ?? it.updated ?? it['dc:date']));
+    const full = text(it.description ?? it.summary ?? it.content), summary = shorten(full), detail = shorten(full, 160);
     return {
       id: createHash('sha1').update(url.split(/[?#]/)[0]).digest('hex').slice(0, 12),
-      title: text(it.title), summary: shorten(text(it.description ?? it.summary ?? it.content)),
+      title: text(it.title), summary, ...(detail.length > summary.length + 40 && { detail }),
       url, image: image(it), source, topic, pos, date: Math.min(date, now)
     };
   }).filter(a => a.title && a.url && now - a.date < 48 * 36e5);

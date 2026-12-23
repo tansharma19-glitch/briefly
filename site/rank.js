@@ -25,14 +25,46 @@ function same(a, b) {
   return n >= 3 && n / Math.min(a.w.size, b.w.size) >= 0.5;
 }
 
+// Other coverage of the same story, then stories sharing two distinctive headline words and three overall.
+export function related(a, items, max = 3) {
+  const full = b => words(`${b.title} ${b.summary}`);
+  const all = new Map(items.map(b => [b, full(b)]));
+  const rare = w => new Set([...w].filter(x => { let n = 0; for (const s of all.values()) if (s.has(x)) n++; return n <= 8; }));
+  const head = rare(words(a.title)), body = rare(full(a));
+  const out = new Map();
+  for (const [b, w] of all) {
+    if (b.id === a.id || out.has(b.id)) continue;
+    const n = [...w].filter(x => body.has(x)).length, h = [...words(b.title)].filter(x => head.has(x)).length;
+    if (a.ids?.includes(b.id) || (h >= 2 && n >= 3)) out.set(b.id, { b, n: n + (a.ids?.includes(b.id) ? 100 : 0) });
+  }
+  return [...out.values()].sort((x, y) => y.n - x.n).slice(0, max).map(x => x.b);
+}
+
+// Turns "More" (+1) and "Less" (-1) taps into a score: mostly shared headline words, then topic, then publisher.
+export function taste(votes, items) {
+  if (!votes.length) return () => 0;
+  const seenIn = new Map(), word = new Map(), kind = new Map();
+  const add = (m, k, v) => m.set(k, (m.get(k) ?? 0) + v);
+  for (const a of items) for (const w of words(a.title)) add(seenIn, w, 1);
+  const common = Math.max(3, items.length * 0.03);
+  for (const x of votes) {
+    for (const w of words(x.title)) if ((seenIn.get(w) ?? 0) <= common) add(word, w, x.v);
+    for (const k of ['topic', 'source']) { add(kind, k + x[k], x.v); add(kind, k + x[k] + '#', 1); }
+  }
+  // One tap on a topic or publisher counts a little; a consistent pattern counts more.
+  const lean = k => (kind.get(k) ?? 0) / ((kind.get(k + '#') ?? 0) + 3);
+  const cap = (n, m) => Math.max(-m, Math.min(m, n));
+  return a => cap([...words(a.title)].reduce((s, w) => s + 0.6 * cap(word.get(w) ?? 0, 3), 0), 2.5) + 2 * lean('topic' + a.topic) + lean('source' + a.source);
+}
+
 export function pick(items, prefs, seen = new Set(), now = Date.now()) {
-  const groups = [];
+  const groups = [], liking = taste(prefs.votes ?? [], items);
   for (const a of items) {
     if (!prefs.sources.includes(a.source) || mentions(a, prefs.mute)) continue;
     const followed = fit(a, prefs.follow);
     if (!prefs.topics.includes(a.topic) && !followed) continue;
     const b = { ...a, w: words(a.title), followed };
-    b.score = 2 * Math.exp(-(now - a.date) / 432e5) + Math.max(0, 1 - a.pos / 15) + (followed ? 3 + 2 * followed : 0) + (a.image ? 0.5 : 0);
+    b.score = 2 * Math.exp(-(now - a.date) / 432e5) + Math.max(0, 1 - a.pos / 15) + (followed ? 3 + 2 * followed : 0) + (a.image ? 0.5 : 0) + liking(a);
     const g = groups.find(g => same(g, b));
     if (!g) groups.push({ lead: b, w: b.w, all: [b] });
     else { g.all.push(b); if (b.score > g.lead.score) g.lead = b; }
