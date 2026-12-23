@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Briefly</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Briefly">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="deck" tabindex="0" aria-label="Top stories"></main>
+<div id="top"><div id="bars" aria-hidden="true"></div><button id="open" aria-label="Choose topics and sources"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg></button></div>
+<dialog id="settings" aria-labelledby="st">
+  <form method="dialog">
+    <header><h2 id="st">Your news</h2><button id="done" class="solid">Done</button></header>
+    <fieldset><legend>Topics</legend><div id="topics" class="chips"></div></fieldset>
+    <fieldset><legend>Sources</legend><div id="sources" class="chips"></div></fieldset>
+    <label for="follow">Always look for</label>
+    <input id="follow" autocomplete="off" placeholder="cricket, climate, OpenAI">
+    <small>Words separated by commas. Matching stories move to the front.</small>
+    <label for="mute">Never show</label>
+    <input id="mute" autocomplete="off" placeholder="celebrity, horoscope">
+    <fieldset><legend>Stories per round</legend><div id="counts" class="chips"></div></fieldset>
+    <p id="updated"></p>
+  </form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

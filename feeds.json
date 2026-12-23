@@ -1,0 +1,23 @@
+[
+  {"source":"The Hindu","topic":"India","url":"https://www.thehindu.com/news/national/feeder/default.rss"},
+  {"source":"The Hindu","topic":"World","url":"https://www.thehindu.com/news/international/feeder/default.rss"},
+  {"source":"The Hindu","topic":"Business","url":"https://www.thehindu.com/business/feeder/default.rss"},
+  {"source":"The Hindu","topic":"Sport","url":"https://www.thehindu.com/sport/feeder/default.rss"},
+  {"source":"The Hindu","topic":"Science","url":"https://www.thehindu.com/sci-tech/science/feeder/default.rss"},
+  {"source":"The Hindu","topic":"Culture","url":"https://www.thehindu.com/entertainment/feeder/default.rss"},
+  {"source":"BBC","topic":"World","url":"https://feeds.bbci.co.uk/news/world/rss.xml"},
+  {"source":"BBC","topic":"India","url":"https://feeds.bbci.co.uk/news/world/asia/india/rss.xml"},
+  {"source":"BBC","topic":"Business","url":"https://feeds.bbci.co.uk/news/business/rss.xml"},
+  {"source":"BBC","topic":"Technology","url":"https://feeds.bbci.co.uk/news/technology/rss.xml"},
+  {"source":"BBC","topic":"Science","url":"https://feeds.bbci.co.uk/news/science_and_environment/rss.xml"},
+  {"source":"BBC","topic":"Culture","url":"https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml"},
+  {"source":"BBC","topic":"Sport","url":"https://feeds.bbci.co.uk/sport/rss.xml"},
+  {"source":"The Guardian","topic":"World","url":"https://www.theguardian.com/world/rss"},
+  {"source":"The Guardian","topic":"India","url":"https://www.theguardian.com/world/india/rss"},
+  {"source":"The Guardian","topic":"Business","url":"https://www.theguardian.com/business/rss"},
+  {"source":"The Guardian","topic":"Technology","url":"https://www.theguardian.com/technology/rss"},
+  {"source":"The Guardian","topic":"Science","url":"https://www.theguardian.com/science/rss"},
+  {"source":"The Guardian","topic":"Culture","url":"https://www.theguardian.com/culture/rss"},
+  {"source":"The Guardian","topic":"Sport","url":"https://www.theguardian.com/sport/rss"},
+  {"source":"TechCrunch","topic":"Technology","url":"https://techcrunch.com/feed/"}
+]

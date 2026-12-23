@@ -1,0 +1,12 @@
+{
+  "name": "briefly",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "news": "node scripts/fetch-news.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.1"
+  }
+}
