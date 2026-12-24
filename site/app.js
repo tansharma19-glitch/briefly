@@ -1,15 +1,21 @@
 import { pick, related } from './rank.js';
 import { dayKey, streaks, monthCells } from './days.js';
+import { merge } from './merge.js';
+import * as cloud from './account.js';
 
 const $ = id => document.getElementById(id);
 const COLOURS = { India: '#c2410c', World: '#1d4ed8', Business: '#0f766e', Technology: '#a21caf', AI: '#6d28d9', Science: '#0369a1', Culture: '#be185d', Sport: '#15803d' };
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem('briefly.' + k)) ?? d; } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem('briefly.' + k, JSON.stringify(v)); } catch { /* storage is off: the app still works for this visit */ } };
+const signedIn = await cloud.finishSignIn();
+// Each account on this device has its own drawer; 'briefly.' alone is for use without an account.
+const GUEST = 'briefly.', drawer = cloud.account ? `briefly.u.${cloud.account.uid}.` : GUEST;
+const load = (k, d, from = drawer) => { try { return JSON.parse(localStorage.getItem(from + k)) ?? d; } catch { return d; } };
+const keep = (k, v) => { try { localStorage.setItem(drawer + k, JSON.stringify(v)); } catch { /* storage is off: the app still works for this visit */ } };
+const save = (k, v) => { keep(k, v); if (k !== 'round') syncSoon(); };
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const today = () => new Date().toDateString();
 
 let news, prefs, round, seen = new Map(load('seen', [])), votes = load('votes', []), day = load('day', null), log = load('log', {});
-const choose = (skip, count = prefs.count) => pick(news.items, { ...prefs, votes, count }, skip);
+const choose = (skip, count = prefs.count) => pick(news.items, { ...prefs, votes: votes.filter(x => x.v), count }, skip);
 
 function ago(t) {
   const m = Math.max(1, Math.round((Date.now() - t) / 6e4));
@@ -19,14 +25,19 @@ const finished = () => round.index >= round.items.length;
 // Breaking: new since you last caught up, and either carried by several publishers or leading its section.
 const breaking = () => choose(new Set(seen.keys()), 40).filter(a => a.date > (day?.at ?? 0) - 18e5 && Date.now() - a.date < 4 * 36e5 && (a.others.length || a.pos === 0)).slice(0, 3);
 function newRound(urgent) {
-  round = { date: today(), index: 0, reached: 0, breaking: !!urgent, items: urgent ?? choose(new Set(seen.keys())) };
+  round = { date: today(), index: 0, reached: 0, breaking: !!urgent, extra: !urgent && doneToday(), items: urgent ?? choose(new Set(seen.keys())) };
   save('round', round);
   draw();
 }
-// One full round a day; after that, only breaking stories.
+const doneToday = () => !!log[dayKey(new Date())]?.done;
+// One full round a day, on whichever device it was read; after that, only breaking stories.
 function resume() {
-  if (round?.date !== today() || !round.items.length) return newRound();
-  if (finished()) { const b = breaking(); if (b.length) return newRound(b); }
+  const current = round?.date === today();
+  if (!doneToday()) { if (!current || !round.items.length) return newRound(); }
+  else if (!current || finished() || !(round.breaking || round.extra)) {
+    const b = breaking();
+    if (b.length || !current || !finished()) return newRound(b);
+  }
   draw(); rerank();
 }
 // Keeps every card already reached and chooses the ones ahead again, so nothing moves under your thumb.
@@ -52,7 +63,8 @@ function vote(a, v) {
   const old = votes.find(x => x.id === a.id);
   votes = votes.filter(x => x !== old);
   const on = old?.v !== v;
-  if (on) votes.push({ id: a.id, v, title: a.title, topic: a.topic, source: a.source });
+  // An undone vote stays as a 0, so other devices undo it too.
+  votes.push({ id: a.id, v: on ? v : 0, title: a.title, topic: a.topic, source: a.source, at: Date.now() });
   votes = votes.slice(-300);
   save('votes', votes);
   rerank();
@@ -151,12 +163,12 @@ function endCard() {
   const more = choose(new Set([...seen.keys(), ...round.items.flatMap(a => a.ids)])).length;
   const urgent = finished() ? breaking() : [];
   const e = el('section', { className: 'end' },
-    el('h1', { textContent: n ? 'You’re all caught up' : 'Nothing new yet' }),
-    el('p', { textContent: !n ? 'You’re up to date with these topics and sources. Add more, or check back later.'
+    el('h1', { textContent: n || doneToday() ? 'You’re all caught up' : 'Nothing new yet' }),
+    el('p', { textContent: !n && doneToday() ? 'You’ve finished today’s stories, and there’s no breaking news right now.' : !n ? 'You’re up to date with these topics and sources. Add more, or check back later.'
       : round.breaking ? 'That’s the breaking news since you last looked. Your next full round is tomorrow.'
       : `Those were your top ${n} for today. Open Briefly again today and you’ll only see breaking news.` }));
   const t = log[dayKey(new Date(round.date))];
-  if (n && !round.breaking && t?.done) {
+  if (t?.done && (!n || !round.breaking)) {
     const s = streaks(log, new Date()).current;
     e.prepend(el('div', { className: 'star' }));
     e.append(el('p', { className: 'won', textContent: `Done in ${took(t.secs)}. ${s > 1 ? `That’s ${s} days in a row.` : 'That’s today’s star.'}` }));
@@ -167,6 +179,7 @@ function endCard() {
   return e;
 }
 function draw() {
+  $('top').hidden = false;
   $('deck').replaceChildren(...round.items.map(card), endCard());
   $('bars').replaceChildren(...round.items.map(() => el('i')));
   $('deck').scrollTop = round.index * $('deck').clientHeight;
@@ -192,11 +205,11 @@ const go = d => $('deck').children[Math.round($('deck').scrollTop / $('deck').cl
 function chips(box, type, values, on) {
   $(box).replaceChildren(...values.map(v => el('label', {}, el('input', { type, name: box, value: v, id: `${box}-${v}`, checked: on(v) }), String(v))));
 }
-const learned = () => { $('learned').hidden = !votes.length; $('count').textContent = `Learning from ${votes.length} ${votes.length === 1 ? 'story' : 'stories'} you rated.`; };
-$('forget').onclick = () => { votes = []; save('votes', votes); learned(); if (round) { draw(); rerank(); } };
+const learned = () => { const n = votes.filter(x => x.v).length; $('learned').hidden = !n; $('count').textContent = `Learning from ${n} ${n === 1 ? 'story' : 'stories'} you rated.`; };
+$('forget').onclick = () => { votes = votes.map(x => ({ ...x, v: 0, at: Date.now() })); save('votes', votes); learned(); if (round) { draw(); rerank(); } };
 let before;
 function openSettings() {
-  if (!news) return;
+  if (!news || !prefs) return;
   const first = !round;
   $('st').textContent = first ? 'What do you want to read?' : 'Your news';
   $('done').textContent = first ? 'Start' : 'Done';
@@ -208,16 +221,19 @@ function openSettings() {
   $('mute').value = prefs.mute.join(', ');
   $('updated').textContent = `News last refreshed ${ago(news.updated)}.`;
   learned();
-  before = JSON.stringify(prefs);
+  const { at, ...plain } = prefs;
+  before = JSON.stringify({ topics: plain.topics, sources: plain.sources, count: plain.count, follow: plain.follow, mute: plain.mute, knownTopics: plain.knownTopics, knownSources: plain.knownSources });
+  drawAccount();
   $('settings').showModal();
 }
 $('settings').addEventListener('close', () => {
   const on = n => [...document.querySelectorAll(`input[name=${n}]:checked`)].map(i => i.value);
   const terms = id => [...new Set($(id).value.split(',').map(s => s.trim()).filter(Boolean))];
-  prefs = { topics: on('topics'), sources: on('sources'), count: +on('counts')[0] || 7, follow: terms('follow'), mute: terms('mute'),
+  const next = { topics: on('topics'), sources: on('sources'), count: +on('counts')[0] || 7, follow: terms('follow'), mute: terms('mute'),
     knownTopics: news.topics, knownSources: news.sources };
-  save('prefs', prefs);
-  if (!round || JSON.stringify(prefs) !== before) {
+  if (!round || JSON.stringify(next) !== before) {
+    prefs = { ...next, at: Date.now() };
+    save('prefs', prefs);
     // Stories not reached yet stay available for the new round.
     newRound();
   }
@@ -228,7 +244,7 @@ let wait;
 $('deck').addEventListener('scroll', () => { clearTimeout(wait); wait = setTimeout(progress, 80); });
 addEventListener('resize', () => { if (round) $('deck').scrollTop = round.index * $('deck').clientHeight; });
 addEventListener('keydown', e => {
-  if ($('settings').open || $('tracker').open) return;
+  if (document.querySelector('dialog[open]')) return;
   if (['ArrowDown', 'ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); go(1); }
   if (['ArrowUp', 'ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
 });
@@ -240,25 +256,111 @@ async function start() {
     news = await r.json();
   } catch {
     if (news) return;
-    $('deck').replaceChildren(el('section', { className: 'end' }, el('h1', { textContent: 'Can’t reach the news.' }), el('p', { textContent: 'Check your connection and try again.' }), el('button', { textContent: 'Try again', onclick: start })));
+    notice('Can’t reach the news', 'Check your connection and try again.', ['Try again', start]);
     return;
   }
+  if (cloud.account && !round) {
+    if (!load('synced', false)) notice('Getting your news', 'Loading your topics and stars.');
+    if (!await firstSync()) return;
+  }
+  const p = readPrefs();
+  round ??= load('round', null);
+  if (!p) { round = null; if (cloud.enabled && !cloud.account && !welcomed) welcome(); else if (!$('settings').open) openSettings(); return; }
+  resume();
+}
+function readPrefs() {
   const p = load('prefs', null);
   // Topics and sources added to feeds.json later start switched on.
   const merge = (chosen, known, all) => p ? all.filter(v => chosen.includes(v) || !known.includes(v)) : all;
   prefs = { count: 7, follow: [], mute: [], ...p,
     topics: merge(p?.topics, p?.knownTopics, news.topics), sources: merge(p?.sources, p?.knownSources, news.sources),
     knownTopics: news.topics, knownSources: news.sources };
-  round = load('round', null);
-  if (!p) { round = null; if (!$('settings').open) openSettings(); return; }
-  resume();
+  return p;
 }
+
+// Sync: read the account's record, combine it with this device's, and save the result back.
+const mine = () => ({ prefs: load('prefs', null), seen: [...seen], votes, day, log });
+function take(s) {
+  seen = new Map(s.seen.filter(([, t]) => Date.now() - t < 72 * 36e5)); votes = s.votes; day = s.day; log = s.log;
+  for (const [k, v] of Object.entries({ seen: [...seen], votes, day, log, ...(s.prefs && { prefs: s.prefs }) })) keep(k, v);
+}
+let later, syncing;
+function syncSoon() { if (cloud.account) { clearTimeout(later); later = setTimeout(sync, 4000); } }
+async function sync() {
+  if (!cloud.account) return true;
+  if (syncing) return syncing;
+  clearTimeout(later);
+  return syncing = (async () => {
+    try {
+      for (let n = 0; n < 4; n++) {
+        const theirs = await cloud.pull();
+        const all = merge(mine(), theirs?.state);
+        take(all);
+        if (theirs && JSON.stringify(theirs.state) === JSON.stringify(all)) return true;
+        if (await cloud.push(all, theirs?.version)) return true;
+      }
+    } catch (e) { console.warn('Not synced yet:', e.message); } finally { syncing = null; }
+    return false;
+  })();
+}
+// The first sync on a device must finish before asking for topics, or a new choice could replace the saved one.
+async function firstSync() {
+  if (signedIn === 'ok' && !firstSync.asked) {
+    firstSync.asked = true;
+    const g = k => load(k, null, GUEST);
+    if (g('prefs') && await ask()) {
+      take(merge(mine(), { prefs: { ...g('prefs'), at: 0 }, seen: g('seen') ?? [], votes: g('votes') ?? [], day: g('day'), log: g('log') ?? {} }));
+      if (g('round')) keep('round', g('round'));
+      for (const k of ['prefs', 'seen', 'votes', 'day', 'log', 'round']) localStorage.removeItem(GUEST + k);
+    }
+  }
+  const ok = await sync();
+  if (ok) { keep('synced', true); return true; }
+  if (load('synced', false)) return true;
+  notice('Can’t reach your account', 'Check your connection and try again.', ['Try again', start], ['Sign out', () => { cloud.signOut(); location.reload(); }]);
+  return false;
+}
+function notice(title, body, ...buttons) {
+  $('top').hidden = true;
+  $('deck').replaceChildren(el('section', { className: 'end' }, el('h1', { textContent: title }), el('p', { textContent: body }),
+    ...buttons.map(([t, f], i) => el('button', { textContent: t, className: i ? 'ghost' : '', onclick: f }))));
+}
+let welcomed = false;
+function welcome() {
+  notice('The day’s news in a few swipes', 'Sign in to keep your topics, stars and streak on every device. Briefly only gets your name and email address, never your Gmail.',
+    ['Continue with Google', cloud.signIn], ['Use without an account', () => { welcomed = true; openSettings(); }]);
+}
+const ask = () => new Promise(done => {
+  $('adopt').returnValue = '';
+  $('adopt').addEventListener('close', () => done($('adopt').returnValue === 'add'), { once: true });
+  $('adopt').showModal();
+});
+function drawAccount() {
+  $('account').hidden = !cloud.enabled;
+  const a = cloud.account;
+  $('who').textContent = !a ? 'Sign in to keep your topics, ratings and stars on every device.' : cloud.expired() ? `Your sign-in for ${a.email} has expired. New activity is saved on this device until you sign in again.` : `Signed in as ${a.email}`;
+  $('google').hidden = !!a && !cloud.expired();
+  $('out').hidden = $('erase').hidden = !a;
+  $('erase').textContent = 'Delete my data';
+}
+$('google').onclick = cloud.signIn;
+$('out').onclick = async () => {
+  await syncing;
+  if (!cloud.expired() && !await sync()) return void ($('who').textContent = 'Couldn’t save your latest activity. Check your connection, then sign out again.');
+  cloud.signOut(); location.reload();
+};
+$('erase').onclick = async () => {
+  if ($('erase').textContent === 'Delete my data') return void ($('erase').textContent = 'Tap again to delete for good');
+  clearTimeout(later);
+  try { await syncing; await cloud.erase(); cloud.signOut(); location.reload(); } catch { $('who').textContent = 'Couldn’t delete your data. Check your connection and try again.'; $('erase').textContent = 'Delete my data'; }
+};
 // Picks up each new edition while the app is open, and whenever it is reopened.
 let busy;
 async function refresh(reopened) {
   if (busy || document.hidden || !round || $('settings').open) return;
   busy = true;
   try {
+    if (reopened && await sync() && !$('settings').open) { readPrefs(); if (doneToday() && !finished() && !round.breaking && !round.extra) resume(); }
     const r = await fetch('news.json', { cache: 'no-cache' });
     const fresh = r.ok && await r.json();
     if ($('settings').open || !fresh) return;
@@ -269,7 +371,8 @@ async function refresh(reopened) {
     else if (changed && rerank()) say('Fresh stories added');
   } catch { /* offline: keep what is on screen */ } finally { busy = false; }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) track(); else since = Date.now(); refresh(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { track(); sync(); } else since = Date.now(); refresh(true); });
 setInterval(refresh, 5 * 6e4);
 navigator.serviceWorker?.register('sw.js').catch(() => {});
+if (signedIn && signedIn !== 'ok') say(signedIn === 'cancelled' ? 'Sign-in cancelled' : 'Sign-in didn’t work. Please try again');
 start();

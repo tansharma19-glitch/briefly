@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseFeed, shorten, ogImage } from '../scripts/parse.mjs';
-import { pick, mentions, fit, related } from '../site/rank.js';import { streaks, monthCells, dayKey } from '../site/days.js';
+import { pick, mentions, fit, related } from '../site/rank.js';import { merge } from '../site/merge.js';
+import { streaks, monthCells, dayKey } from '../site/days.js';
 const now = Date.now(), d = new Date(now - 36e5).toUTCString();
 const item = (id, title, o = {}) => ({ id, title, summary: '', url: 'https://x.test/' + id, image: 'i', source: 'A', topic: 'World', pos: 5, date: now - 36e5, ...o });
 const prefs = { topics: ['World', 'Sport'], sources: ['A', 'B'], follow: [], mute: [], count: 5 };
@@ -54,4 +55,13 @@ test('streaks survive until midnight and cross months', () => {
   assert.equal(streaks(log, new Date(2026, 11, 3)).current, 0);
   const c = monthCells(new Date(2026, 11, 1));
   assert.equal(c.indexOf(c.find(Boolean)), 1); assert.equal(dayKey(c.at(-1)), '2026-12-31');
+});
+test('merging two devices keeps both histories and the newest choices', () => {
+  const a = { prefs: { count: 5, at: 1 }, seen: [['x', 1]], votes: [{ id: 'v', v: 1, at: 5 }], day: { at: 3 }, log: { d1: { read: 7, done: true }, d2: { read: 2, done: false } } };
+  const b = { prefs: { count: 8, at: 2 }, seen: [['x', 4], ['y', 2]], votes: [{ id: 'v', v: 0, at: 9 }], day: null, log: { d1: { read: 3, done: false }, d2: { read: 4, done: false } } };
+  const m = merge(a, b);
+  assert.deepEqual(m, merge(b, a));
+  assert.deepEqual([m.prefs.count, m.seen, m.votes[0].v, m.day.at, m.log.d1.done, m.log.d2.read], [8, [['y', 2], ['x', 4]], 0, 3, true, 4]);
+  assert.deepEqual(merge(m, m), m);
+  assert.equal(merge({ prefs: null, seen: [], votes: [], day: null, log: {} }, null).prefs, null);
 });

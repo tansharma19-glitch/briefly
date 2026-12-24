@@ -1,6 +1,6 @@
 // Network first, so news is fresh; the saved copy is used offline.
-const SHELL = 'briefly-shell-2', PICS = 'briefly-pics-1';
-self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(['./', 'style.css', 'app.js', 'rank.js', 'days.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'])).then(() => self.skipWaiting())));
+const SHELL = 'briefly-shell-3', PICS = 'briefly-pics-1';
+self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(['./', 'style.css', 'app.js', 'rank.js', 'days.js', 'merge.js', 'account.js', 'config.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
   const { request: r } = e, own = new URL(r.url).origin === location.origin;

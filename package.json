@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "news": "node scripts/fetch-news.mjs",
-    "test": "node --check --input-type=module < site/app.js && node --test test/*.test.mjs"
+    "test": "node --check --input-type=module < site/app.js && node --check --input-type=module < site/account.js && node --test test/*.test.mjs"
   },
   "dependencies": {
     "fast-xml-parser": "^5.12.1"

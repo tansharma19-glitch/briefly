@@ -63,6 +63,12 @@ legend,dialog label[for]{display:block;padding:0;margin:18px 0 8px;font-weight:6
 dialog>form>input{width:100%;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:none}
 small,#updated{display:block;margin:6px 0 0;font-size:14px;color:var(--soft)}
 #updated{margin-top:22px}
+#forget{flex:none;white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row button:not(.solid){min-height:44px;padding:0 16px;border:0;border-radius:22px;background:none;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:600;font-size:15px}
+#who{margin:0 0 12px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+#adopt{padding-top:24px}#adopt p{margin:10px 0 18px}
 .solid{min-height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--hit);color:#fff;font-weight:650}
 #tracker{width:min(360px,88%);max-width:none;height:100%;max-height:none;margin:0 0 0 auto;border-radius:20px 0 0 20px;padding-top:env(safe-area-inset-top);overflow-y:auto}
 #now{margin:4px 0 0;font-size:18px;font-weight:600}
@@ -86,7 +92,7 @@ small,#updated{display:block;margin:6px 0 0;font-size:14px;color:var(--soft)}
   #deck,#top{width:440px;left:50%;right:auto;transform:translateX(-50%);position:fixed}
   #deck{top:max(0px,50% - 430px);height:min(100%,860px);background:var(--bg)}
   #top{top:max(0px,50% - 430px)}
-  #settings{margin:auto;border-radius:20px}
+  #settings,#adopt{margin:auto;border-radius:20px}
   h1{font-size:27px}.pic b{font-size:64px}
 }
 @media(max-height:640px){.pic{flex-basis:36%}body{font-size:16px}h1{font-size:21px}}
